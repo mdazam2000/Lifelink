@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emergency Messages</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+  <h2 class="text-center mb-4 text-danger">🚨 Emergency Messages from Donors</h2>
+
+  <table class="table table-bordered table-striped text-center">
+    <thead class="table-dark">
+    <tr>
+      <th>Donor ID</th>
+      <th>Donor Name</th>
+      <th>Donor Phone</th>
+      <th>Admin Email</th>
+      <th>Message</th>
+      <th>Date & Time</th>
+    </tr>
+    </thead>
+    <tbody id="sosTable">
+    <tr><td colspan="6">Loading...</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  const baseUrl = "http://localhost:8085/sos"; // your backend SOS API
+
+  // Load SOS messages
+  async function loadSOS() {
+    try {
+      const res = await fetch(baseUrl);
+      const sosList = await res.json();
+      const table = document.getElementById("sosTable");
+      table.innerHTML = "";
+
+      if (sosList.length === 0) {
+        table.innerHTML = `<tr><td colspan="6">No emergency messages</td></tr>`;
+        return;
+      }
+
+      sosList.forEach(sos => {
+        table.innerHTML += `
+          <tr>
+            <td>${sos.donor?.d_id || "N/A"}</td>
+            <td>${sos.donor?.dname || "N/A"}</td>
+            <td>${sos.donor?.dphoneno || "N/A"}</td>
+            <td>${sos.admin?.admin_email || "N/A"}</td>
+            <td>${sos.emergency_msg || ""}</td>
+            <td>${sos.date || ""}</td>
+          </tr>
+        `;
+      });
+    } catch(err) {
+      console.error(err);
+      document.getElementById("sosTable").innerHTML = `<tr><td colspan="6">Error loading data</td></tr>`;
+    }
+  }
+
+  // Initial load
+  loadSOS();
+</script>
+
+</body>
+</html>

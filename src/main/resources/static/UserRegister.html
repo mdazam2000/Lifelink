@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Registration - SaveABeat</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #fce4ec; padding: 20px; text-align: center; }
+        h2 { color: #d81b60; }
+        .form-container { background: #fff; padding: 20px; border-radius: 10px; max-width: 400px; margin: auto; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        input { width: 90%; padding: 10px; margin: 10px 0; border-radius: 5px; border: 1px solid #ccc; }
+        button { padding: 10px 20px; background: #d81b60; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #ad1457; }
+        .message { margin-top: 10px; font-weight: bold; }
+        .success { color: green; }
+        .error { color: red; }
+        table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+        table, th, td { border: 1px solid #ccc; }
+        th, td { padding: 10px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<h2>User Registration</h2>
+
+<div class="form-container">
+    <input type="text" id="u_name" placeholder="Name">
+    <input type="text" id="u_phoneno" placeholder="Phone Number">
+    <input type="text" id="u_bloodgroup" placeholder="Blood Group">
+    <input type="password" id="password" placeholder="Password">
+    <input type="email" id="email" placeholder="Email">
+    <input type="number" id="adminId" placeholder="Admin ID">
+    <button onclick="registerUser()">Register User</button>
+    <p id="status" class="message"></p>
+</div>
+
+
+
+<script>
+    const baseUrl = "http://localhost:8085/user";
+
+    // Register new user
+    function registerUser() {
+        const u_name = document.getElementById("u_name").value.trim();
+        const u_phoneno = document.getElementById("u_phoneno").value.trim();
+        const u_bloodgroup = document.getElementById("u_bloodgroup").value.trim();
+        const password = document.getElementById("password").value;
+        const email = document.getElementById("email").value.trim();
+        const adminId = Number(document.getElementById("adminId").value);
+        const statusEl = document.getElementById("status");
+
+        if(!u_name || !u_phoneno || !u_bloodgroup || !password || !email || !adminId) {
+            statusEl.textContent = "❌ Please fill all fields!";
+            statusEl.className = "message error";
+            return;
+        }
+
+        fetch(baseUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                u_name, u_phoneno, u_bloodgroup, password, email,
+                admin: { adminId }
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            statusEl.textContent = "✅ User registered successfully!";
+            statusEl.className = "message success";
+            document.getElementById("u_name").value = "";
+            document.getElementById("u_phoneno").value = "";
+            document.getElementById("u_bloodgroup").value = "";
+            document.getElementById("password").value = "";
+            document.getElementById("email").value = "";
+            document.getElementById("adminId").value = "";
+            loadUsers();
+        })
+        .catch(err => {
+            console.error(err);
+            statusEl.textContent = "❌ Failed to register user!";
+            statusEl.className = "message error";
+        });
+    }
+
+    // Load all users
+    async function loadUsers() {
+        try {
+            const adminId = document.getElementById("adminId").value || 1; // default admin
+            const response = await fetch(`${baseUrl}/admin/${adminId}`);
+            const users = await response.json();
+            const tbody = document.getElementById("usersTable");
+            tbody.innerHTML = "";
+
+            if(users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5">No users found</td></tr>';
+            } else {
+                users.forEach(u => {
+                    tbody.innerHTML += `<tr>
+                        <td>${u.u_id}</td>
+                        <td>${u.u_name}</td>
+                        <td>${u.u_phoneno}</td>
+                        <td>${u.u_bloodgroup}</td>
+                        <td>${u.email}</td>
+                    </tr>`;
+                });
+            }
+        } catch(err) {
+            console.error(err);
+            document.getElementById("usersTable").innerHTML = '<tr><td colspan="5">Error loading users</td></tr>';
+        }
+    }
+
+    // Load users on page load
+    loadUsers();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hospital Details</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="p-4">
+
+<h2>Hospital Details</h2>
+
+<div class="mb-4">
+  <input type="text" id="hospitalName" placeholder="Hospital Name" class="form-control mb-2">
+  <input type="text" id="hospitalAddress" placeholder="Address" class="form-control mb-2">
+  <input type="number" id="adminId" placeholder="Admin ID" class="form-control mb-2">
+  <input type="number" id="medicalId" placeholder="Medical ID" class="form-control mb-2">
+  <button class="btn btn-success" onclick="addHospital()">Add Hospital</button>
+  <p id="status"></p>
+</div>
+
+
+
+<script>
+  const baseUrl = "http://localhost:8085/hospital";
+  const statusEl = document.getElementById("status");
+
+  // Load hospitals
+  async function loadHospitals() {
+      try {
+          const res = await fetch(baseUrl);
+          if(!res.ok) throw new Error("Backend fetch failed");
+          const hospitals = await res.json();
+          const tbody = document.getElementById("hospitalTable");
+          tbody.innerHTML = "";
+          if(hospitals.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="6" class="text-center">No records</td></tr>';
+              return;
+          }
+          hospitals.forEach(h => {
+              tbody.innerHTML += `<tr>
+                  <td>${h.h_id}</td>
+                  <td>${h.hname}</td>
+                  <td>${h.haddress}</td>
+                  <td>${h.admin ? h.admin.adminId : ''}</td>
+                  <td>${h.medical ? h.medical.m_id : ''}</td>
+                  <td><button class="btn btn-danger btn-sm" onclick="deleteHospital(${h.h_id})">Delete</button></td>
+              </tr>`;
+          });
+      } catch(err) {
+          console.error(err);
+          document.getElementById("hospitalTable").innerHTML = '<tr><td colspan="6" class="text-center">Error loading records</td></tr>';
+          statusEl.textContent = "❌ Could not fetch hospitals. Check backend!";
+          statusEl.style.color = "red";
+      }
+  }
+
+  // Add hospital
+  async function addHospital() {
+      const hname = document.getElementById("hospitalName").value;
+      const haddress = document.getElementById("hospitalAddress").value;
+      const admin = { adminId: Number(document.getElementById("adminId").value) };
+      const medical = { m_id: Number(document.getElementById("medicalId").value) };
+
+      try {
+          const res = await fetch(baseUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ hname, haddress, admin, medical })
+          });
+          if(!res.ok) throw new Error("Add failed");
+          const data = await res.json();
+          statusEl.textContent = "✅ Hospital added successfully!";
+          statusEl.style.color = "green";
+          clearInputs();
+          loadHospitals();
+      } catch(err) {
+          console.error(err);
+          statusEl.textContent = "❌ Failed to add hospital! Check Admin/Medical IDs.";
+          statusEl.style.color = "red";
+      }
+  }
+
+  // Delete hospital
+  async function deleteHospital(id) {
+      try {
+          const res = await fetch(`${baseUrl}/${id}`, { method: "DELETE" });
+          if(!res.ok) throw new Error("Delete failed");
+          statusEl.textContent = `✅ Hospital ID ${id} deleted`;
+          statusEl.style.color = "green";
+          loadHospitals();
+      } catch(err) {
+          console.error(err);
+          statusEl.textContent = `❌ Failed to delete Hospital ID ${id}`;
+          statusEl.style.color = "red";
+      }
+  }
+
+  function clearInputs() {
+      document.getElementById("hospitalName").value = "";
+      document.getElementById("hospitalAddress").value = "";
+      document.getElementById("adminId").value = "";
+      document.getElementById("medicalId").value = "";
+  }
+
+  // Initialize
+  loadHospitals();
+</script>
+</body>
+</html>

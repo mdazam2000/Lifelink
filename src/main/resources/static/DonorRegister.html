@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donor Registration - SaveABeat</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #e3f2fd; padding: 20px; text-align: center; }
+    h2 { color: #1976d2; }
+    .form-container { background: #fff; padding: 20px; border-radius: 10px; max-width: 450px; margin: auto; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    input, select { width: 90%; padding: 10px; margin: 10px 0; border-radius: 5px; border: 1px solid #ccc; }
+    button { padding: 10px 20px; background: #1976d2; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #0d47a1; }
+    .message { margin-top: 10px; font-weight: bold; }
+    .success { color: green; }
+    .error { color: red; }
+    table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+    table, th, td { border: 1px solid #ccc; }
+    th, td { padding: 10px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<h2>Donor Registration</h2>
+
+<div class="form-container">
+  <input type="number" id="userId" placeholder="User ID">
+  <input type="number" id="medicalId" placeholder="Medical Camp ID">
+  <input type="text" id="bloodStatus" placeholder="Blood Status (e.g., Available)">
+  <button onclick="addDonor()">Add Donor</button>
+  <p id="status" class="message"></p>
+</div>
+
+
+
+
+<script>
+  const baseUrl = "http://localhost:8085/donor";
+
+  // Add donor
+  async function addDonor() {
+      const userId = Number(document.getElementById("userId").value);
+      const medicalId = Number(document.getElementById("medicalId").value);
+      const bloodStatus = document.getElementById("bloodStatus").value.trim();
+      const statusEl = document.getElementById("status");
+
+      if (!userId || !medicalId || !bloodStatus) {
+          statusEl.textContent = "❌ Please fill all fields!";
+          statusEl.className = "message error";
+          return;
+      }
+
+      // Correct JSON structure expected by Spring Boot
+      const requestData = {
+          blood_status: bloodStatus,
+          user: { u_id: userId },
+          medical: { m_id: medicalId }
+      };
+
+      try {
+          const response = await fetch(baseUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(requestData)
+          });
+
+          if (!response.ok) {
+              const errorText = await response.text();
+              throw new Error(errorText);
+          }
+
+          const data = await response.json();
+          statusEl.textContent = "✅ Donor added successfully!";
+          statusEl.className = "message success";
+          document.getElementById("userId").value = "";
+          document.getElementById("medicalId").value = "";
+          document.getElementById("bloodStatus").value = "";
+
+          loadDonors();
+      } catch (err) {
+          console.error("Error adding donor:", err);
+          statusEl.textContent = "❌ Failed to add donor! " + err.message;
+          statusEl.className = "message error";
+      }
+  }
+
+  // Load all donors
+  async function loadDonors() {
+      try {
+          const response = await fetch(baseUrl);
+          if (!response.ok) throw new Error(await response.text());
+
+          const donors = await response.json();
+          const tbody = document.getElementById("donorsTable");
+          tbody.innerHTML = "";
+
+          if (donors.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="7">No donors found</td></tr>';
+          } else {
+              donors.forEach(d => {
+                  tbody.innerHTML += `<tr>
+                      <td>${d.d_id}</td>
+                      <td>${d.dname}</td>
+                      <td>${d.dbloodgroup}</td>
+                      <td>${d.dphoneno}</td>
+                      <td>${d.dmail}</td>
+                      <td>${d.medical ? d.medical.m_id : ''}</td>
+                      <td>${d.blood_status}</td>
+                  </tr>`;
+              });
+          }
+      } catch (err) {
+          console.error("Error loading donors:", err);
+          document.getElementById("donorsTable").innerHTML = '<tr><td colspan="7">Error loading donors</td></tr>';
+      }
+  }
+
+  // Load donors on page load
+  loadDonors();
+</script>
+
+</body>
+</html>

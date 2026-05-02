@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blood Donation SOS</title>
+  <style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #fce4ec;
+        color: #333;
+        text-align: center;
+        padding: 20px;
+    }
+    h1 { color: #d81b60; }
+    .form-container {
+        background: #fff;
+        padding: 20px;
+        margin: 20px auto;
+        border-radius: 10px;
+        max-width: 400px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    input, textarea {
+        width: 90%;
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+    }
+    button {
+        padding: 10px 20px;
+        background: #d81b60;
+        color: #fff;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    button:hover { background: #ad1457; }
+    .message {
+        margin-top: 10px;
+        font-weight: bold;
+    }
+    .success { color: green; }
+    .error { color: red; }
+  </style>
+</head>
+<body>
+
+<h1>SOS & Thank You</h1>
+
+<div class="form-container">
+  <h2>Send Emergency Message</h2>
+  <input type="number" id="donorId" placeholder="Donor ID"><br>
+  <textarea id="emergencyMsg" placeholder="Enter your emergency message"></textarea><br>
+  <input type="number" id="adminId" placeholder="Admin ID"><br>
+  <button onclick="sendEmergency()">Send Emergency</button>
+  <p id="emergencyStatus" class="message"></p>
+</div>
+
+<div class="form-container">
+  <h2>Send Thank You Message</h2>
+  <input type="number" id="patientId" placeholder="Patient ID"><br>
+  <input type="number" id="donorIdThank" placeholder="Donor ID"><br>
+  <textarea id="thankYouMsg" placeholder="Enter your thank you message"></textarea><br>
+  <button onclick="sendThankYou()">Send Thank You</button>
+  <p id="thankyouStatus" class="message"></p>
+</div>
+
+<script>
+  const baseUrl = "http://localhost:8085/sos";
+
+  function sendEmergency() {
+      const donor_d_id = Number(document.getElementById("donorId").value);
+      const emergency_msg = document.getElementById("emergencyMsg").value;
+      const admin_id = Number(document.getElementById("adminId").value);
+      const statusEl = document.getElementById("emergencyStatus");
+
+      fetch(`${baseUrl}/sendEmergency`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ donor_d_id, emergency_msg, admin_id })
+      })
+      .then(res => res.text())
+      .then(data => {
+          statusEl.textContent = "✅ Emergency saved & email sent successfully!";
+          statusEl.className = "message success";
+          document.getElementById("donorId").value = "";
+          document.getElementById("emergencyMsg").value = "";
+          document.getElementById("adminId").value = "";
+      })
+      .catch(err => {
+          console.error(err);
+          statusEl.textContent = "❌ Failed to save emergency or send email!";
+          statusEl.className = "message error";
+      });
+  }
+
+  function sendThankYou() {
+      const patient_p_id = Number(document.getElementById("patientId").value);
+      const donor_d_id = Number(document.getElementById("donorIdThank").value);
+      const thankyou_msg = document.getElementById("thankYouMsg").value;
+      const statusEl = document.getElementById("thankyouStatus");
+
+      fetch(`${baseUrl}/sendThankYou`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ patient_p_id, donor_d_id, thankyou_msg })
+      })
+      .then(res => res.text())
+      .then(data => {
+          statusEl.textContent = "✅ Thank You saved & email sent successfully!";
+          statusEl.className = "message success";
+          document.getElementById("patientId").value = "";
+          document.getElementById("donorIdThank").value = "";
+          document.getElementById("thankYouMsg").value = "";
+      })
+      .catch(err => {
+          console.error(err);
+          statusEl.textContent = "❌ Failed to save Thank You or send email!";
+          statusEl.className = "message error";
+      });
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Registration - SaveABeat</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { padding: 20px; background: #f8f9fa; }
+    .card { padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    table { background: white; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h3>Add Patient</h3>
+  <input type="text" id="pname" class="form-control mb-2" placeholder="Patient Name">
+  <input type="text" id="reqBlood" class="form-control mb-2" placeholder="Required Blood Group">
+  <input type="number" id="donorId" class="form-control mb-2" placeholder="Donor ID">
+  <input type="number" id="medicalId" class="form-control mb-2" placeholder="Medical Camp ID">
+  <input type="number" id="hospitalId" class="form-control mb-2" placeholder="Hospital ID">
+  <button class="btn btn-primary" onclick="addPatient()">Add Patient</button>
+  <p id="status"></p>
+</div>
+
+
+
+
+<script>
+  const baseUrl = "http://localhost:8085/patient";
+
+  async function loadPatients() {
+      const tbody = document.getElementById("patientList");
+      try {
+          const res = await fetch(baseUrl);
+          if (!res.ok) throw new Error("Could not fetch patients. Check backend!");
+          const patients = await res.json();
+          tbody.innerHTML = "";
+          if (patients.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="6" class="text-center">No patients found</td></tr>';
+          } else {
+              patients.forEach(p => {
+                  tbody.innerHTML += `<tr>
+                      <td>${p.p_id}</td>
+                      <td>${p.pname}</td>
+                      <td>${p.req_blood}</td>
+                      <td>${p.donor ? p.donor.dname : '-'}</td>
+                      <td>${p.medical ? p.medical.m_name : '-'}</td>
+                      <td>${p.hospital ? p.hospital.hname : '-'}</td>
+                  </tr>`;
+              });
+          }
+      } catch(err) {
+          console.error(err);
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger">Error loading patients</td></tr>';
+      }
+  }
+
+  async function addPatient() {
+      const pname = document.getElementById("pname").value.trim();
+      const reqBlood = document.getElementById("reqBlood").value.trim();
+      const donorId = Number(document.getElementById("donorId").value);
+      const medicalId = Number(document.getElementById("medicalId").value);
+      const hospitalId = Number(document.getElementById("hospitalId").value);
+      const statusEl = document.getElementById("status");
+
+      if (!pname || !reqBlood || !donorId || !medicalId || !hospitalId) {
+          statusEl.textContent = "❌ Please fill all fields!";
+          statusEl.style.color = "red";
+          return;
+      }
+
+      const payload = {
+          pname,
+          req_blood: reqBlood,
+          donor: { d_id: donorId },
+          medical: { m_id: medicalId },
+          hospital: { h_id: hospitalId }
+      };
+
+      try {
+          const res = await fetch(baseUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+              const errText = await res.text();
+              throw new Error(errText || "Backend error while adding patient!");
+          }
+          const data = await res.json();
+          statusEl.textContent = "✅ Patient added successfully!";
+          statusEl.style.color = "green";
+          document.getElementById("pname").value = "";
+          document.getElementById("reqBlood").value = "";
+          document.getElementById("donorId").value = "";
+          document.getElementById("medicalId").value = "";
+          document.getElementById("hospitalId").value = "";
+          loadPatients();
+      } catch(err) {
+          console.error(err);
+          statusEl.textContent = "❌ Failed to add patient! " + err.message;
+          statusEl.style.color = "red";
+      }
+  }
+
+  // Initial load
+  loadPatients();
+</script>
+
+</body>
+</html>
